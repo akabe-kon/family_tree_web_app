@@ -317,9 +317,10 @@
       box-shadow: 0 1px 2px rgba(0,0,0,0.04);
     }
     .node-card.spouse {
-      background: #fdfdfd;
-      border-style: dashed;
+      background: var(--accent-light);
+      border: 2px solid var(--accent);
     }
+    .node-card.spouse .node-name { color: var(--accent); }
     .node-name { font-weight: bold; font-size: 0.85rem; }
     .node-age { font-size: 0.8rem; color: var(--primary); font-weight: bold; }
     .node-sub { font-size: 0.7rem; color: var(--muted); margin-top: 2px; }
@@ -383,7 +384,7 @@
 
     <!-- 家系図ビュー -->
     <section id="view-tree" class="hidden">
-      <p class="tree-hint">↔ 左右にスクロールして全体を見られます（点線枠は配偶者）</p>
+      <p class="tree-hint">↔ 左右にスクロールして全体を見られます（オレンジの枠は配偶者）</p>
       <div class="tree-wrapper">
         <div id="tree-root" class="tree"></div>
       </div>
@@ -495,19 +496,21 @@
       const month = today.getMonth() + 1;
       const day = today.getDate();
 
-      // 現在の年度（4月1日までは前年度、4月2日以降は今年度）
+      // 学校年度は4月1日に切り替わる
+      const isOnOrAfterApril1 = month >= 4;
+      const currentSchoolYear = isOnOrAfterApril1 ? currentYear : currentYear - 1;
+      // 年齢の区切りは4月2日（通常生まれの誕生日期間の開始日）
       const isBeforeApril2 = (month < 4) || (month === 4 && day === 1);
-      const currentFiscalYear = isBeforeApril2 ? currentYear - 1 : currentYear;
 
       // 学年基準の生まれ年度（早生まれなら前年扱い）
-      const birthFiscalYear = isEarlyBorn ? birthYear - 1 : birthYear;
+      const birthSchoolYear = isEarlyBorn ? birthYear - 1 : birthYear;
       // 年度末時点の年齢（同学年の基準年齢）
-      const gradeAge = currentFiscalYear - birthFiscalYear;
+      const gradeAge = currentSchoolYear - birthSchoolYear;
 
       let ageText = "";
       if (isEarlyBorn) {
-        // 早生まれ（1/1〜4/1）の場合：4/2〜12/31までは確定で (currentYear - birthYear) 歳
-        if (!isBeforeApril2) {
+        // 早生まれ（1/1〜4/1）は、4/1以降なら全員が誕生日を迎えている
+        if (isOnOrAfterApril1) {
           ageText = `${currentYear - birthYear}歳`;
         } else {
           ageText = `${currentYear - birthYear - 1}〜${currentYear - birthYear}歳`;
@@ -523,11 +526,12 @@
 
       // 小学校〜高校の目安表示（お祝い見逃し防止用）
       let schoolHint = "";
-      if (gradeAge === 6) schoolHint = "🎒 今年度 小学1年生";
-      else if (gradeAge >= 7 && gradeAge <= 11) schoolHint = `小学${gradeAge - 5}年生`;
-      else if (gradeAge === 12) schoolHint = "🎓 今年度 中学1年生";
-      else if (gradeAge >= 13 && gradeAge <= 14) schoolHint = `中学${gradeAge - 11}年生`;
-      else if (gradeAge === 15) schoolHint = "🎓 今年度 高校1年生";
+      if (gradeAge === 7) schoolHint = "🎒 今年度 小学1年生";
+      else if (gradeAge >= 8 && gradeAge <= 12) schoolHint = `小学${gradeAge - 6}年生`;
+      else if (gradeAge === 13) schoolHint = "🎓 今年度 中学1年生";
+      else if (gradeAge >= 14 && gradeAge <= 15) schoolHint = `中学${gradeAge - 12}年生`;
+      else if (gradeAge === 16) schoolHint = "🎓 今年度 高校1年生";
+      else if (gradeAge >= 17 && gradeAge <= 18) schoolHint = `高校${gradeAge - 16}年生`;
 
       const birthText = `${birthYear}年生${isEarlyBorn ? "（早生まれ）" : ""}`;
       return { ageText, birthText, schoolHint };
