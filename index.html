@@ -45,11 +45,27 @@
       border-radius: 16px;
       width: 100%;
       max-width: 360px;
+      max-height: calc(100vh - 40px);
+      overflow-y: auto;
       box-shadow: 0 10px 25px rgba(0,0,0,0.2);
       text-align: center;
     }
     .lock-card h1 { font-size: 1.25rem; margin-bottom: 8px; }
     .lock-card p { font-size: 0.85rem; color: var(--muted); margin-bottom: 20px; }
+    .request-note {
+      margin-bottom: 16px;
+      padding: 12px;
+      border-radius: 8px;
+      background: var(--bg);
+      text-align: left;
+    }
+    .request-note h2 { font-size: 0.9rem; margin-bottom: 6px; }
+    .request-note ul {
+      padding-left: 1.2em;
+      color: #4a5568;
+      font-size: 0.78rem;
+    }
+    .request-note li + li { margin-top: 5px; }
     .lock-card input {
       width: 100%;
       padding: 12px;
@@ -173,6 +189,30 @@
       font-size: 0.95rem;
       background: #fff;
     }
+    .sort-row {
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 8px;
+      font-size: 0.8rem;
+      color: var(--muted);
+    }
+    .sort-select {
+      padding: 6px 8px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background: #fff;
+      color: var(--text);
+      font-size: 0.85rem;
+    }
+    .group-toggle {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.8rem;
+      color: var(--muted);
+      cursor: pointer;
+    }
     .filter-row {
       display: flex;
       gap: 8px;
@@ -215,6 +255,7 @@
       padding: 14px;
       box-shadow: 0 1px 2px rgba(0,0,0,0.03);
     }
+    .person-card.spouse { border-color: #e8c99e; }
     .person-header {
       display: flex;
       justify-content: space-between;
@@ -317,10 +358,8 @@
       box-shadow: 0 1px 2px rgba(0,0,0,0.04);
     }
     .node-card.spouse {
-      background: var(--accent-light);
-      border: 2px solid var(--accent);
+      border-color: #e8c99e;
     }
-    .node-card.spouse .node-name { color: var(--accent); }
     .node-name { font-weight: bold; font-size: 0.85rem; }
     .node-age { font-size: 0.8rem; color: var(--primary); font-weight: bold; }
     .node-sub { font-size: 0.7rem; color: var(--muted); margin-top: 2px; }
@@ -361,6 +400,14 @@
     <div class="lock-card">
       <h1>親戚名簿・家系図</h1>
       <p>親戚専用のページです。<br>共有された合言葉を入力してください。</p>
+      <div class="request-note">
+        <h2>お願い</h2>
+        <ul>
+          <li>このページのリンクと合言葉は、親族以外の方には絶対に共有しないでください。</li>
+          <li>情報の誤りや修正点にお気づきの際は、ログイン後の「情報の追加・修正を連絡する」からお知らせください。</li>
+          <li>素人が手探りで作成したページのため、ご不便な点や至らない点があるかと思います。温かい目でご覧いただき、ご要望がございましたらお気軽にご連絡ください。</li>
+        </ul>
+      </div>
       <input type="password" id="pass-input" placeholder="合言葉を入力" />
       <button id="unlock-btn" onclick="unlock()">開く</button>
       <div id="error-msg" class="error-msg">合言葉が違うか、データの取得に失敗しました</div>
@@ -384,7 +431,7 @@
 
     <!-- 家系図ビュー -->
     <section id="view-tree" class="hidden">
-      <p class="tree-hint">↔ 左右にスクロールして全体を見られます（オレンジの枠は配偶者）</p>
+      <p class="tree-hint">↔ 左右にスクロールして全体を見られます（淡い色の枠は配偶者）</p>
       <div class="tree-wrapper">
         <div id="tree-root" class="tree"></div>
       </div>
@@ -394,13 +441,25 @@
     <section id="view-list" class="hidden">
       <div class="filters">
         <input type="text" id="search-box" class="search-input" placeholder="名前・メモで検索" oninput="renderList()" />
+        <div class="sort-row">
+          <label for="sort-order">並び順</label>
+          <select id="sort-order" class="sort-select" onchange="renderList()">
+            <option value="registered">登録順</option>
+            <option value="oldest">年齢順（年長順）</option>
+            <option value="youngest">年齢順（年少順）</option>
+          </select>
+        </div>
+        <label class="group-toggle">
+          <input type="checkbox" id="group-by-family" checked onchange="renderList()" />
+          家族グループごとに表示
+        </label>
         <div class="filter-row">
           <button class="chip active" onclick="setFilter('all', this)">全員</button>
-          <button class="chip" onclick="setFilter('tentative', this)">要確認（仮置き）のみ</button>
-          <button class="chip" onclick="setFilter('gen1', this)">第1世代（祖父母）</button>
-          <button class="chip" onclick="setFilter('gen2', this)">第2世代（親・おじおば）</button>
-          <button class="chip" onclick="setFilter('gen3', this)">第3世代（本人・いとこ）</button>
+          <button class="chip" onclick="setFilter('gen1', this)">第1世代</button>
+          <button class="chip" onclick="setFilter('gen2', this)">第2世代（子）</button>
+          <button class="chip" onclick="setFilter('gen3', this)">第3世代（孫）</button>
           <button class="chip" onclick="setFilter('gen4', this)">第4世代（ひ孫）</button>
+          <button class="chip" onclick="setFilter('tentative', this)">要確認（仮置き）のみ</button>
         </div>
       </div>
       <div id="list-root"></div>
@@ -418,13 +477,14 @@
     // ==========================================
     // ★ここにご自身のURLを設定してください
     // ==========================================
-    const GAS_API_URL = "https://script.google.com/macros/s/AKfycbx_NhahWConE90f2IP2MPJSZQlbyQZw_5O_luic_OSnc6zNsnPjZJazaia6V--rHdPQ/exec";
+    const GAS_API_URL = "https://script.google.com/macros/s/AKfycbwogfaoNMi4rhpVeoVFN3i0q5tTpBwzEZmNwnPrnnmWD-8M4BcT76O6934uBZp4RxhN/exec";
     const GOOGLE_FORM_URL = "https://docs.google.com/forms/d/e/1FAIpQLSenRT02GquVRddGbiVajmgpdmoof4IXbFw3yP4PBUBOWN3WdQ/viewform";
 
-    const STORAGE_KEY = "relatives_mvp_passcode";
+    const SESSION_KEY = "relatives_mvp_passcode";
     let relativesData = [];
     let currentFilter = "all";
 
+    localStorage.removeItem(SESSION_KEY);
     document.getElementById("google-form-link").href = GOOGLE_FORM_URL;
 
     // ==========================================
@@ -438,12 +498,14 @@
       errMsg.style.display = "none";
 
       try {
-        const url = `${GAS_API_URL}?pass=${encodeURIComponent(passcode)}`;
-        const res = await fetch(url);
+        const res = await fetch(GAS_API_URL, {
+          method: "POST",
+          body: new URLSearchParams({ pass: passcode })
+        });
         const json = await res.json();
 
         if (json.status === "ok") {
-          localStorage.setItem(STORAGE_KEY, passcode);
+          sessionStorage.setItem(SESSION_KEY, passcode);
           relativesData = json.data || [];
           document.getElementById("lock-screen").classList.add("hidden");
           document.getElementById("loading").classList.add("hidden");
@@ -451,7 +513,7 @@
           renderTree();
           renderList();
         } else {
-          localStorage.removeItem(STORAGE_KEY);
+          sessionStorage.removeItem(SESSION_KEY);
           errMsg.textContent = json.message || "合言葉が違います";
           errMsg.style.display = "block";
         }
@@ -471,7 +533,7 @@
     }
 
     function logout() {
-      localStorage.removeItem(STORAGE_KEY);
+      sessionStorage.removeItem(SESSION_KEY);
       location.reload();
     }
 
@@ -482,10 +544,17 @@
     // ==========================================
     // 年齢・学年計算（生まれ年 ＋ 早生まれフラグ）
     // ==========================================
-    function formatBirthAndAge(birthYear, isEarlyBorn) {
-      if (!birthYear) {
+    function formatBirthAndAge(birthYear, isEarlyBorn, deathYear, isBirthdayPassedAtDeath) {
+      const numericBirthYear = Number(birthYear);
+      const hasBirthYear = birthYear !== "" && birthYear !== null &&
+        birthYear !== undefined && Number.isFinite(numericBirthYear) && numericBirthYear > 0;
+      const numericDeathYear = Number(deathYear);
+      const isDeceased = deathYear !== "" && deathYear !== null &&
+        deathYear !== undefined && Number.isFinite(numericDeathYear) && numericDeathYear > 0;
+
+      if (!hasBirthYear) {
         return {
-          ageText: "年齢不明",
+          ageText: isDeceased ? "享年不明" : "年齢不明",
           birthText: "生まれ年未登録",
           schoolHint: ""
         };
@@ -494,46 +563,37 @@
       const today = new Date();
       const currentYear = today.getFullYear();
       const month = today.getMonth() + 1;
-      const day = today.getDate();
 
       // 学校年度は4月1日に切り替わる
       const isOnOrAfterApril1 = month >= 4;
       const currentSchoolYear = isOnOrAfterApril1 ? currentYear : currentYear - 1;
-      // 年齢の区切りは4月2日（通常生まれの誕生日期間の開始日）
-      const isBeforeApril2 = (month < 4) || (month === 4 && day === 1);
 
       // 学年基準の生まれ年度（早生まれなら前年扱い）
-      const birthSchoolYear = isEarlyBorn ? birthYear - 1 : birthYear;
+      const birthSchoolYear = isEarlyBorn ? numericBirthYear - 1 : numericBirthYear;
       // 年度末時点の年齢（同学年の基準年齢）
       const gradeAge = currentSchoolYear - birthSchoolYear;
 
-      let ageText = "";
-      if (isEarlyBorn) {
-        // 早生まれ（1/1〜4/1）は、4/1以降なら全員が誕生日を迎えている
-        if (isOnOrAfterApril1) {
-          ageText = `${currentYear - birthYear}歳`;
-        } else {
-          ageText = `${currentYear - birthYear - 1}〜${currentYear - birthYear}歳`;
-        }
-      } else {
-        // 通常生まれ（4/2〜12/31）の場合：1/1〜4/1までは確定で (currentYear - birthYear - 1) 歳
-        if (isBeforeApril2) {
-          ageText = `${currentYear - birthYear - 1}歳`;
-        } else {
-          ageText = `${currentYear - birthYear - 1}〜${currentYear - birthYear}歳`;
-        }
-      }
+      const hadBirthdayAtDeath = isBirthdayPassedAtDeath === true ||
+        String(isBirthdayPassedAtDeath).trim().toUpperCase() === "TRUE";
+      const ageAtDeath = numericDeathYear >= numericBirthYear
+        ? Math.max(0, numericDeathYear - numericBirthYear - (hadBirthdayAtDeath ? 0 : 1))
+        : null;
+      const ageText = isDeceased
+        ? (ageAtDeath !== null ? `享年${ageAtDeath}歳` : "享年不明")
+        : `${currentYear - numericBirthYear}歳`;
 
       // 小学校〜高校の目安表示（お祝い見逃し防止用）
       let schoolHint = "";
-      if (gradeAge === 7) schoolHint = "🎒 今年度 小学1年生";
-      else if (gradeAge >= 8 && gradeAge <= 12) schoolHint = `小学${gradeAge - 6}年生`;
-      else if (gradeAge === 13) schoolHint = "🎓 今年度 中学1年生";
-      else if (gradeAge >= 14 && gradeAge <= 15) schoolHint = `中学${gradeAge - 12}年生`;
-      else if (gradeAge === 16) schoolHint = "🎓 今年度 高校1年生";
-      else if (gradeAge >= 17 && gradeAge <= 18) schoolHint = `高校${gradeAge - 16}年生`;
+      if (!isDeceased) {
+        if (gradeAge === 7) schoolHint = "🎒 今年度 小学1年生";
+        else if (gradeAge >= 8 && gradeAge <= 12) schoolHint = `小学${gradeAge - 6}年生`;
+        else if (gradeAge === 13) schoolHint = "🎓 今年度 中学1年生";
+        else if (gradeAge >= 14 && gradeAge <= 15) schoolHint = `中学${gradeAge - 12}年生`;
+        else if (gradeAge === 16) schoolHint = "🎓 今年度 高校1年生";
+        else if (gradeAge >= 17 && gradeAge <= 18) schoolHint = `高校${gradeAge - 15}年生`;
+      }
 
-      const birthText = `${birthYear}年生${isEarlyBorn ? "（早生まれ）" : ""}`;
+      const birthText = `${numericBirthYear}年生${isEarlyBorn ? "（早生まれ）" : ""}`;
       return { ageText, birthText, schoolHint };
     }
 
@@ -563,6 +623,8 @@
 
     function renderList() {
       const keyword = document.getElementById("search-box").value.trim().toLowerCase();
+      const sortOrder = document.getElementById("sort-order").value;
+      const groupByFamily = document.getElementById("group-by-family").checked;
       const filtered = relativesData.filter(p => {
         if (currentFilter === "tentative" && !p.isTentative) return false;
         if (currentFilter.startsWith("gen")) {
@@ -576,32 +638,55 @@
         return true;
       });
 
-      const groups = {};
-      filtered.forEach(p => {
-        const gName = p.familyGroup || "その他";
-        if (!groups[gName]) groups[gName] = [];
-        groups[gName].push(p);
-      });
+      const groups = groupByFamily ? {} : { "全員": filtered.slice() };
+      if (groupByFamily) {
+        filtered.forEach(p => {
+          const gName = p.familyGroup || "その他";
+          if (!groups[gName]) groups[gName] = [];
+          groups[gName].push(p);
+        });
+      }
 
       const root = document.getElementById("list-root");
       root.innerHTML = "";
 
-      if (Object.keys(groups).length === 0) {
+      if (filtered.length === 0) {
         root.innerHTML = `<p style="text-align:center;color:#718096;padding:32px 0;">該当する親戚が見つかりませんでした</p>`;
         return;
       }
 
       Object.entries(groups).forEach(([groupName, members]) => {
+        if (sortOrder !== "registered") {
+          members.sort((a, b) => {
+            const birthYearA = Number(a.birthYear);
+            const birthYearB = Number(b.birthYear);
+            const hasBirthYearA = Number.isFinite(birthYearA) && birthYearA > 0;
+            const hasBirthYearB = Number.isFinite(birthYearB) && birthYearB > 0;
+
+            if (!hasBirthYearA && !hasBirthYearB) return 0;
+            if (!hasBirthYearA) return 1;
+            if (!hasBirthYearB) return -1;
+            return sortOrder === "oldest"
+              ? birthYearA - birthYearB
+              : birthYearB - birthYearA;
+          });
+        }
+
         const section = document.createElement("div");
         section.className = "family-section";
 
         const cardsHtml = members.map(p => {
-          const { ageText, birthText, schoolHint } = formatBirthAndAge(p.birthYear, p.isEarlyBorn);
+          const { ageText, birthText, schoolHint } = formatBirthAndAge(
+            p.birthYear,
+            p.isEarlyBorn,
+            p.deathYear,
+            p.isBirthdayPassedAtDeath
+          );
           const parent = p.parentId ? getPersonById(p.parentId) : null;
           const spouse = p.spouseId ? getPersonById(p.spouseId) : null;
 
           return `
-            <div class="person-card">
+            <div class="person-card ${p.isSpouse ? 'spouse' : ''}">
               <div class="person-header">
                 <div>
                   <span class="person-name">${p.name}</span>
@@ -637,12 +722,17 @@
       const children = relativesData.filter(p => p.parentId === person.id && !p.isSpouse);
 
       const renderMiniCard = (p, isSpouseCard = false) => {
-        const { ageText, schoolHint } = formatBirthAndAge(p.birthYear, p.isEarlyBorn);
+        const { ageText, schoolHint } = formatBirthAndAge(
+          p.birthYear,
+          p.isEarlyBorn,
+          p.deathYear,
+          p.isBirthdayPassedAtDeath
+        );
         return `
           <div class="node-card ${isSpouseCard ? 'spouse' : ''}">
             <div class="node-name">${p.name}</div>
             <div class="node-age">${ageText} ${p.isTentative ? '<span class="badge badge-tentative">仮</span>' : ''}</div>
-            <div class="node-sub">${schoolHint || (isSpouseCard ? '配偶者' : `第${p.generation}世代`)}</div>
+            <div class="node-sub">${schoolHint} </div>
           </div>
         `;
       };
@@ -676,7 +766,7 @@
     // ==========================================
     // 起動時チェック（保存済み合言葉があれば自動取得）
     // ==========================================
-    const savedPass = localStorage.getItem(STORAGE_KEY);
+    const savedPass = sessionStorage.getItem(SESSION_KEY);
     if (savedPass) {
       fetchRelativesData(savedPass);
     }
