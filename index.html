@@ -259,13 +259,6 @@
     .person-furigana { margin-left: 4px; font-size: 0.75rem; color: var(--muted); }
     .person-age { font-size: 1rem; font-weight: bold; color: var(--primary); white-space: nowrap; }
     .person-meta { font-size: 0.82rem; color: var(--muted); display: flex; flex-direction: column; gap: 3px; }
-    .person-note {
-      margin-top: 8px;
-      padding-top: 6px;
-      border-top: 1px dashed var(--border);
-      font-size: 0.8rem;
-      color: #4a5568;
-    }
 
     /* 家系図ビュー */
     .tree-hint {
@@ -698,7 +691,6 @@
                 <span>👪 親：${parent ? parent.name : "—（配偶者）"}</span>
                 ${spouse ? `<span>💍 配偶者：${spouse.name}</span>` : ""}
               </div>
-              ${p.note ? `<div class="person-note">${p.note}</div>` : ""}
             </div>
           `;
         }).join("");
